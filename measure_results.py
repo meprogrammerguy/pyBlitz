@@ -33,12 +33,18 @@ def RefreshScheduleFiles():
     scrape_schedule.main(sys.argv[1:])
 
 def HaveIWon(d, ta, tb, sa, sb, j):
-    have_won = False
+    # returns True/False, or None when the game has no final score to measure against
+    have_won = None
+    sa = GetNumber(sa)      # scores can come back as text ("24") from the week spreadsheets,
+    sb = GetNumber(sb)      #   compare them as numbers, not strings ("7" > "24")
     for x in j:
-        teama_won = False
         if (d == j[x]["Date"]) and (ta == j[x]["Team 1"]) and (tb ==  j[x]["Team 2"]):
-            if j[x]["Score 1"] > j[x]["Score 2"]:
-                teama_won = True
+            score1 = GetNumber(j[x]["Score 1"])
+            score2 = GetNumber(j[x]["Score 2"])
+            if score1 < 0 or score2 < 0:    # "?" means no final score yet
+                continue
+            have_won = False
+            if score1 > score2:
                 if sa > sb:
                     have_won = True
             else:
@@ -132,6 +138,8 @@ def main(argv):
             if int(scorea) + int(scoreb) > 0:
                 game_won = HaveIWon(item["Date"][str(i)], item["TeamA"][str(i)], \
                     item["TeamB"][str(i)], item["ScoreA"][str(i)], item["ScoreB"][str(i)], json_sched)
+                if game_won is None:
+                    continue
                 if game_won:
                     count_wins+=1
                 count_predicted+=1
